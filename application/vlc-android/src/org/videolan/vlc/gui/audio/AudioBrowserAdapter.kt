@@ -54,6 +54,7 @@ import org.videolan.resources.interfaces.FocusListener
 import org.videolan.tools.MultiSelectAdapter
 import org.videolan.tools.MultiSelectHelper
 import org.videolan.tools.Settings
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.BR
 import org.videolan.vlc.R
 import org.videolan.vlc.databinding.AudioBrowserCardItemBinding
@@ -86,6 +87,7 @@ open class AudioBrowserAdapter @JvmOverloads constructor(
         AudioBrowserAdapter.AbstractMediaItemViewHolder<ViewDataBinding>>(DIFF_CALLBACK),
         FastScroller.SeparatedAdapter, MultiSelectAdapter<MediaLibraryItem>, SwipeDragHelperAdapter
 {
+    internal var watchedPlaylistId: Long? = null
     protected var listImageWidth: Int
     val multiSelectHelper: MultiSelectHelper<MediaLibraryItem> = MultiSelectHelper(this, UPDATE_SELECTION)
     protected val defaultCover: BitmapDrawable?
@@ -197,6 +199,16 @@ open class AudioBrowserAdapter @JvmOverloads constructor(
         holder.binding.setVariable(BR.inSelection,multiSelectHelper.inActionMode)
         holder.binding.invalidateAll()
         holder.binding.executePendingBindings()
+        watchedPlaylistId?.let { id ->
+            val bar = holder.itemView.findViewById<android.widget.ProgressBar>(R.id.playlist_sleep_progress)
+            holder.watchedTitle?.bind(item as? MediaWrapper, playlistId = id) { time, duration ->
+                bar?.apply {
+                    visibility = if (time != null && time > 0 && duration > 0) View.VISIBLE else View.GONE
+                    max = duration
+                    progress = time ?: 0
+                }
+            }
+        }
         if (position == focusNext) {
             holder.binding.root.requestFocus()
             focusNext = -1
@@ -383,6 +395,7 @@ open class AudioBrowserAdapter @JvmOverloads constructor(
 
     @TargetApi(Build.VERSION_CODES.M)
     abstract inner class AbstractMediaItemViewHolder<T : ViewDataBinding>(binding: T) : SelectorViewHolder<T>(binding), MarqueeViewHolder {
+        internal val watchedTitle by lazy { titleView?.let { LastWatched.Title(it) } }
 
         val canBeReordered: Boolean
             get() = reorderable && !stopReorder

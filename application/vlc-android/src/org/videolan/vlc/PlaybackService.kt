@@ -159,12 +159,16 @@ import org.videolan.tools.LOCKSCREEN_COVER
 import org.videolan.tools.POSITION_IN_AUDIO_LIST
 import org.videolan.tools.POSITION_IN_SONG
 import org.videolan.tools.SHOW_SEEK_IN_COMPACT_NOTIFICATION
+import org.videolan.tools.SLEEP_TIMER_DEFAULT_INTERVAL
+import org.videolan.tools.SLEEP_TIMER_DEFAULT_RESET_INTERACTION
+import org.videolan.tools.SLEEP_TIMER_DEFAULT_WAIT
 import org.videolan.tools.Settings
 import org.videolan.tools.formatRateString
 import org.videolan.tools.getContextWithLocale
 import org.videolan.tools.getResourceUri
 import org.videolan.tools.markBidi
 import org.videolan.tools.readableSize
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.gui.AudioPlayerContainerActivity
 import org.videolan.vlc.gui.dialogs.VideoTracksDialog
 import org.videolan.vlc.gui.dialogs.adapters.VlcTrack
@@ -243,6 +247,15 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     override var waitForMediaEnd = false
     override var resetOnInteraction = false
     var sleepTimerInterval = 0L
+    private var autoSleepPending = false
+    private var resumeOffer: Pair<MediaWrapper, Long>? = null
+    private var playingVideo: MediaWrapper? = null
+
+    internal fun takeResumeOffer(media: MediaWrapper): Long {
+        val offer = resumeOffer ?: return 0L
+        resumeOffer = null
+        return if (offer.first === media) offer.second else 0L
+    }
     private var mediaEndReached = false
     var playQueueFinished = false
 
@@ -334,6 +347,20 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
         when (event.type) {
             MediaPlayer.Event.Playing -> {
                 if (BuildConfig.DEBUG) Log.i(TAG, "MediaPlayer.Event.Playing")
+                val media = currentMediaWrapper
+                playingVideo = media?.takeIf { it.type == MediaWrapper.TYPE_VIDEO }
+                if (media != null && !LastWatched.sleepFriendly)
+                    LastWatched.record(media, playlistManager.playlistLoader.sourcePlaylistId)
+                // Only an explicit selection arms this flag. Pause/resume and autoplay do not.
+                resumeOffer = if (autoSleepPending && media != null) {
+                    val queue = playlistManager.playlistLoader
+                    val time = LastWatched.resumeTime(media, queue.sourcePlaylistId, queue.fromLibrary)
+                    if (time > 0) media to time else null
+                } else null
+                if (autoSleepPending) {
+                    autoSleepPending = false
+                    startDefaultSleepTimer()
+                }
                 executeUpdate(true)
                 lastTime = getTime()
                 audioFocusHelper.changeAudioFocus(true)
@@ -1005,6 +1032,9 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     override fun onMediaPlayerEvent(event: MediaPlayer.Event) = mediaPlayerListener.onEvent(event)
 
     override fun onPlaybackStopped(systemExit: Boolean) {
+        playingVideo = null
+        resumeOffer = null
+        autoSleepPending = false
         if (!systemExit) hideNotification(isForeground)
         removePopup()
         if (wakeLock.isHeld) wakeLock.release()
@@ -1122,6 +1152,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     override fun onNewPlayback() { mediaSession.setSessionActivity(sessionPendingIntent) }
 
     override fun onPlaylistLoaded() {
+        autoSleepPending = true
         notifyTrackChanged()
         updateMediaQueue()
     }
@@ -1135,6 +1166,13 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     @MainThread
     @JvmOverloads
     fun stop(systemExit: Boolean = false, video: Boolean = false) {
+        // Read the playhead before stop clears the queue. Both Back and the sleep timer use this path.
+        val media = playingVideo
+        if (LastWatched.sleepFriendly && media != null && media === currentMediaWrapper) {
+            val elapsed = getTime()
+            if (elapsed > 0) LastWatched.record(media, playlistManager.playlistLoader.sourcePlaylistId,
+                elapsed, length.takeIf { it > 0 } ?: media.length)
+        }
         playlistManager.stop(systemExit, video)
     }
 
@@ -1539,6 +1577,11 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     @MainThread
     fun load(mediaList: List<MediaWrapper>, position: Int) = lifecycleScope.launch { playlistManager.load(mediaList, position) }
 
+    @MainThread
+    fun loadFromLibrary(items: List<MediaWrapper>, position: Int, playlistId: Long? = null) = lifecycleScope.launch {
+        playlistManager.playlistLoader.load(items, position, playlistId = playlistId, fromLibrary = playlistId == null)
+    }
+
     private fun updateMediaQueue() = lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
         if (!this@PlaybackService::mediaSession.isInitialized) initMediaSession()
         artworkMap = HashMap<String, Uri>().also {
@@ -1669,6 +1712,11 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
      * @param flags LibVLC.MEDIA_* flags
      */
     @JvmOverloads
+    fun playSelectedIndex(index: Int) {
+        autoSleepPending = true
+        playIndex(index)
+    }
+
     fun playIndex(index: Int, flags: Int = 0) {
         lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) { playlistManager.playIndex(index, flags) }
     }
@@ -1993,6 +2041,29 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
     /**
      * Start the loop that checks for the sleep timer consumption
      */
+    fun applyAutomaticSleepTimer() {
+        autoSleepPending = false
+        if (settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL, -1L) > 0L) {
+            startDefaultSleepTimer()
+        } else {
+            resetOnInteraction = false
+            waitForMediaEnd = false
+            sleepTimerInterval = 0L
+            setSleepTimer(null)
+        }
+    }
+
+    // Autoplay and resume keep the existing deadline.
+    private fun startDefaultSleepTimer() {
+        val interval = settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL, -1L)
+        if (interval <= 0L) return
+        sleepTimerInterval = interval
+        waitForMediaEnd = settings.getBoolean(SLEEP_TIMER_DEFAULT_WAIT, false)
+        resetOnInteraction = settings.getBoolean(SLEEP_TIMER_DEFAULT_RESET_INTERACTION, false)
+        setSleepTimer(Calendar.getInstance().apply { timeInMillis += interval })
+        if (BuildConfig.DEBUG) Log.d("SleepTimer", "Automatic timer started: $interval ms")
+    }
+
     private fun startSleepTimerJob() {
         stopSleepTimerJob()
         sleepTimerJob = launch {

@@ -30,6 +30,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
+import org.videolan.vlc.gui.preferences.LibraryWallpaper
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.appcompat.view.ActionMode
@@ -115,6 +116,12 @@ class MainActivity : ContentActivity(),
         Util.checkCpuCompatibility(this)
         /*** Start initializing the UI  */
         setContentView(R.layout.main)
+        val library = findViewById<View>(R.id.fragment_placeholder)
+        val tabs = findViewById<View>(R.id.sliding_tabs)
+        val navigation = findViewById<View>(R.id.navigation)
+        library.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            LibraryWallpaper.rememberBounds(library, tabs, navigation)
+        }
         initAudioPlayerContainerActivity()
         setupNavigation(savedInstanceState)
 
@@ -206,8 +213,11 @@ class MainActivity : ContentActivity(),
     }
 
 
+    private val libraryWallpaper by lazy { LibraryWallpaper(findViewById(R.id.library_wallpaper)) }
+
     override fun onResume() {
         super.onResume()
+        libraryWallpaper.refresh(lifecycleScope)
         //Only the partial permission is granted for Android 11+
         if (!settings.getBoolean(PERMISSION_NEVER_ASK, false) && settings.getLong(PERMISSION_NEXT_ASK, 0L) < System.currentTimeMillis() && Permissions.canReadStorage(this) && !Permissions.hasAllAccess(this)) {
             UiTools.snackerMessageInfinite(this, getString(R.string.partial_content))?.setAction(R.string.more) {

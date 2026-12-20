@@ -147,6 +147,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
     private lateinit var binding: HeaderMediaListActivityBinding
     private var actionMode: ActionMode? = null
     private var isPlaylist: Boolean = false
+    private val sourcePlaylistId get() = (viewModel.playlist as? Playlist)?.id
     private lateinit var viewModel: PlaylistViewModel
     private var itemTouchHelper: ItemTouchHelper? = null
     override fun isTransparent() = true
@@ -221,7 +222,9 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
         }
 
         if (isPlaylist) {
-            audioBrowserAdapter = AudioBrowserAdapter(MediaLibraryItem.TYPE_MEDIA, this, this, isPlaylist)
+            audioBrowserAdapter = AudioBrowserAdapter(MediaLibraryItem.TYPE_MEDIA, this, this, isPlaylist).apply {
+                watchedPlaylistId = playlist.id
+            }
             itemTouchHelperCallback = SwipeDragItemTouchHelperCallback(audioBrowserAdapter, lockedInSafeMode = Settings.safeMode)
             itemTouchHelperCallback.swipeAttemptListener = {
                 lifecycleScope.launch { showPinIfNeeded() }
@@ -427,13 +430,13 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
         } else {
             if (searchView.visibility == View.VISIBLE) UiTools.setKeyboardVisibility(v, false)
             if (isPlaylist)
-                MediaUtils.playTracks(this, viewModel.tracksProvider, position)
+                MediaUtils.playTracks(this, viewModel.tracksProvider, position, playlistId = sourcePlaylistId)
             else
                 when(DefaultPlaybackActionMediaType.TRACK.getCurrentPlaybackAction(Settings.getInstance(this))) {
-                    DefaultPlaybackAction.PLAY -> MediaUtils.openList(this, listOf(*item.tracks), 0)
+                    DefaultPlaybackAction.PLAY -> MediaUtils.openList(this, listOf(*item.tracks), 0, playlistId = sourcePlaylistId)
                     DefaultPlaybackAction.ADD_TO_QUEUE -> MediaUtils.appendMedia(this, listOf(*item.tracks))
                     DefaultPlaybackAction.INSERT_NEXT -> MediaUtils.insertNext(this, listOf(*item.tracks).toTypedArray())
-                    DefaultPlaybackAction.PLAY_ALL -> MediaUtils.playTracks(this, viewModel.tracksProvider, position)
+                    DefaultPlaybackAction.PLAY_ALL -> MediaUtils.playTracks(this, viewModel.tracksProvider, position, playlistId = sourcePlaylistId)
                 }
         }
     }
@@ -489,7 +492,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
     }
 
     override fun onMainActionClick(v: View, position: Int, item: MediaLibraryItem) {
-        MediaUtils.openList(this, listOf(*item.tracks), 0)
+        MediaUtils.openList(this, listOf(*item.tracks), 0, playlistId = sourcePlaylistId)
     }
 
     override fun onStartDrag(viewHolder: RecyclerView.ViewHolder) {
@@ -543,7 +546,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
         val indexes = audioBrowserAdapter.multiSelectHelper.selectionMap
 
         when (item.itemId) {
-            R.id.action_mode_audio_play -> MediaUtils.openList(this, tracks, 0)
+            R.id.action_mode_audio_play -> MediaUtils.openList(this, tracks, 0, playlistId = sourcePlaylistId)
             R.id.action_mode_audio_append -> MediaUtils.appendMedia(this, tracks)
             R.id.action_mode_audio_add_playlist -> addToPlaylist(tracks)
             R.id.action_mode_audio_info -> showInfoDialog(list[0] as MediaWrapper)
@@ -578,7 +581,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
             CTX_DELETE -> lifecycleScope.launch { removeItem(position, media) }
             CTX_APPEND -> MediaUtils.appendMedia(this, media.tracks)
             CTX_PLAY_NEXT -> MediaUtils.insertNext(this, media.tracks)
-            CTX_PLAY_ALL -> MediaUtils.playTracks(this, viewModel.tracksProvider, position, false)
+            CTX_PLAY_ALL -> MediaUtils.playTracks(this, viewModel.tracksProvider, position, false, playlistId = sourcePlaylistId)
             CTX_ADD_TO_PLAYLIST -> addToPlaylist(media.tracks, SavePlaylistDialog.KEY_NEW_TRACKS)
             CTX_SET_RINGTONE -> setRingtone(media)
             CTX_SHARE -> lifecycleScope.launch { share(media) }
@@ -632,7 +635,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
     }
 
     override fun onClick(v: View) {
-        MediaUtils.playTracks(this, viewModel.tracksProvider, 0)
+        MediaUtils.playTracks(this, viewModel.tracksProvider, 0, playlistId = sourcePlaylistId)
     }
 
     private fun removeFromPlaylist(list: List<MediaWrapper>, indexes: List<Int>) {

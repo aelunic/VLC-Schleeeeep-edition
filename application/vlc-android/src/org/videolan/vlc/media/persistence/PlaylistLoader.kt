@@ -33,9 +33,6 @@ import org.videolan.medialibrary.interfaces.media.MediaWrapper
 import org.videolan.resources.PLAYLIST_TYPE_AUDIO
 import org.videolan.tools.AUDIO_STOP_AFTER
 import org.videolan.tools.KEY_AUDIO_FORCE_SHUFFLE
-import org.videolan.tools.SLEEP_TIMER_DEFAULT_INTERVAL
-import org.videolan.tools.SLEEP_TIMER_DEFAULT_RESET_INTERACTION
-import org.videolan.tools.SLEEP_TIMER_DEFAULT_WAIT
 import org.videolan.tools.Settings
 import org.videolan.tools.putSingle
 import org.videolan.vlc.BuildConfig
@@ -44,10 +41,9 @@ import org.videolan.vlc.media.PlayerController
 import org.videolan.vlc.media.PlaylistOrchestrator
 import org.videolan.vlc.media.queue.PlayQueue
 import org.videolan.vlc.util.updateWithMLMeta
-import java.util.Calendar
 
 /**
- * Handles playlist loading operations, media list initialization, and sleep timer defaults.
+ * Handles playlist loading operations and media list initialization.
  */
 class PlaylistLoader(
     private val playlistManager: PlaylistOrchestrator,
@@ -57,6 +53,11 @@ class PlaylistLoader(
     private val service: PlaybackServiceCallback,
     private val settings: SharedPreferences
 ) {
+
+    var fromLibrary = false
+        private set
+    var sourcePlaylistId: Long? = null
+        private set
 
     @MainThread
     fun loadLocations(mediaPathList: List<String>, position: Int) {
@@ -70,7 +71,9 @@ class PlaylistLoader(
         list: List<MediaWrapper>,
         position: Int,
         mlUpdate: Boolean = false,
-        avoidErasingStop: Boolean = false
+        avoidErasingStop: Boolean = false,
+        playlistId: Long? = null,
+        fromLibrary: Boolean = false
     ) {
         playlistManager.saveMediaList()
         playlistManager.savePosition()
@@ -94,6 +97,8 @@ class PlaylistLoader(
                 Log.w("VLC/PlaylistLoader", "Warning: empty media list, nothing to play !")
                 return
             }
+            sourcePlaylistId = playlistId
+            this.fromLibrary = fromLibrary
             playlistManager.currentIndex = if (playQueue.isValidPosition(position)) position else 0
         } finally {
             playQueue.addEventListener(playlistManager)
@@ -122,15 +127,6 @@ class PlaylistLoader(
 
         if (settings.getBoolean(KEY_AUDIO_FORCE_SHUFFLE, false) && playlistManager.getCurrentMedia()?.type == MediaWrapper.TYPE_AUDIO && !playlistManager.shuffling && playlistManager.canShuffle()) {
             playlistManager.shuffle()
-        }
-
-        if (settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL, -1L) != -1L) {
-            service.waitForMediaEnd = settings.getBoolean(SLEEP_TIMER_DEFAULT_WAIT, false)
-            service.resetOnInteraction = settings.getBoolean(SLEEP_TIMER_DEFAULT_RESET_INTERACTION, false)
-            val sleepTime = Calendar.getInstance()
-            sleepTime.timeInMillis += settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL, -1L)
-            sleepTime.set(Calendar.SECOND, 0)
-            service.setSleepTimer(sleepTime)
         }
     }
 

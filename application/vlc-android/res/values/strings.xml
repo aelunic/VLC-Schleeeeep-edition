@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbar_brand" translatable="false">VL<font size="11">s</font>C<font size="11">hleeeeep</font></string>
+    <string name="auto_sleep_title">Start sleep timer automatically when I play something</string>
+    <string name="auto_sleep_hour">1 hour</string>
+    <string name="auto_sleep_half_hour">30 minutes</string>
+    <string name="auto_sleep_summary">%1$s - Autoplay keeps the same timer</string>
+    <string name="auto_sleep_minutes">%1$d min</string>
+    <string name="automatic_sleep_timer">Automatic sleep timer</string>
+    <string name="library_wallpaper">Custom background</string>
+    <string name="library_wallpaper_summary">Choose a picture for your media library</string>
+    <string name="wallpaper_choose">Choose picture</string>
+    <string name="wallpaper_strength">Picture opacity</string>
+    <string name="wallpaper_blur">Blur background</string>
+    <string name="wallpaper_restore">Restore default</string>
+    <string name="wallpaper_error">Could not use this picture. Try another image.</string>
+    <string name="wallpaper_adjust">Preview and adjust</string>
+    <string name="wallpaper_done">Done</string>
+    <string name="wallpaper_fit">Fit</string>
+    <string name="wallpaper_fill">Fill</string>
+    <string name="wallpaper_gestures">Drag to move  -  Pinch to zoom</string>
+    <string name="wallpaper_zoom">Zoom</string>
+    <string name="wallpaper_percent">%1$d%%</string>
+    <string name="sleep_friendly_title">Sleep-friendly playback</string>
+    <string name="sleep_friendly_summary">Start videos from the beginning. Offer to resume only when I pick the last video I stopped.</string>
+    <string name="sleep_resume_position">Resume earlier position  %1$s</string>
+</resources>

@@ -1580,6 +1580,8 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
                 MediaPlayer.Event.Playing -> onPlaying()
                 MediaPlayer.Event.Paused -> overlayDelegate.updateOverlayPausePlay()
                 MediaPlayer.Event.Opening -> {
+                    resumePromptJob?.cancel()
+                    findViewById<View>(R.id.resume_earlier)?.visibility = View.GONE
                     forcedTime = -1
                     if (!subtitlesExtraPath.isNullOrEmpty()) {
                         service.addSubtitleTrack(subtitlesExtraPath!!, true)
@@ -1718,8 +1720,30 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
         return listOf()
     }
 
+    private var resumePromptJob: Job? = null
+
+    private fun showResumeOffer(media: MediaWrapper) {
+        val button = findViewById<android.widget.Button>(R.id.resume_earlier) ?: return
+        resumePromptJob?.cancel()
+        button.visibility = View.GONE
+        val position = service?.takeResumeOffer(media) ?: return
+        if (position <= 0L || !displayManager.isPrimary) return
+        button.text = getString(R.string.sleep_resume_position, Tools.millisToString(position))
+        button.setOnClickListener {
+            if (service?.currentMediaWrapper === media) seek(position, fromUser = true)
+            button.visibility = View.GONE
+        }
+        button.visibility = View.VISIBLE
+        button.bringToFront()
+        resumePromptJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(10_000L)
+            button.visibility = View.GONE
+        }
+    }
+
     private fun onPlaying() {
         val mw = service?.currentMediaWrapper ?: return
+        showResumeOffer(mw)
         isPlaying = true
         overlayDelegate.hasPlaylist = service?.hasPlaylist() == true
         setPlaybackParameters()
@@ -1965,10 +1989,10 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
         service?.saveMediaMeta()
         service?.playlistManager?.getMedia(position)
         service?.playlistManager?.getMediaList()?.let {
-            if (it[position] == item)  service?.playIndex(position)
+            if (it[position] == item)  service?.playSelectedIndex(position)
             else {
                 for ((index, media) in it.withIndex()) if (item == media) {
-                    service?.playIndex(index)
+                    service?.playSelectedIndex(index)
                 }
             }
         }

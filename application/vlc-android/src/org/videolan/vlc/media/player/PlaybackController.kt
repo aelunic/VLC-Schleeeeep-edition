@@ -72,6 +72,7 @@ import org.videolan.vlc.media.PlayerController
 import org.videolan.vlc.media.PlaylistManager
 import org.videolan.vlc.media.PlaylistOrchestrator
 import org.videolan.vlc.media.WaitConfirmation
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.media.persistence.ResumeStatus
 import org.videolan.vlc.media.queue.PlayQueue
 import org.videolan.vlc.media.queue.QueueNavigator
@@ -278,7 +279,11 @@ class PlaybackController(
             if (title > 0) uri = "$uri#$title".toUri()
 
             val start: Long
-            if (isVideoPlaying) {
+            if (mw.type == MediaWrapper.TYPE_VIDEO && LastWatched.sleepFriendly) {
+                playlistManager.savedTime = 0L
+                mw.removeFlags(MediaWrapper.MEDIA_FROM_START)
+                start = 0L
+            } else if (isVideoPlaying) {
                 start = if (forceRestart || playlistManager.videoResumeStatus == ResumeStatus.NEVER) 0L else playlistManager.getStartTime(mw)
                 if (start == 0L && (forceRestart || playlistManager.videoResumeStatus == ResumeStatus.NEVER)) playlistManager.savedTime = 0L
                 if (!forceResume && playlistManager.videoResumeStatus == ResumeStatus.ASK && start > 0 && isAppStarted()) {

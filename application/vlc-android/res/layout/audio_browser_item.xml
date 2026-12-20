@@ -106,6 +106,17 @@
                 vlc:media="@{item}" />
 
 
+        <ProgressBar
+                android:id="@+id/playlist_sleep_progress"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:visibility="gone"
+                android:progressDrawable="?attr/gridview_progressbar"
+                vlc:layout_constraintBottom_toBottomOf="@id/media_cover"
+                vlc:layout_constraintStart_toStartOf="@id/media_cover"
+                vlc:layout_constraintEnd_toEndOf="@id/media_cover" />
+
         <org.videolan.vlc.gui.view.MiniVisualizer
                 android:id="@+id/playing"
                 android:layout_width="32dp"

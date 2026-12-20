@@ -13,6 +13,11 @@
             android:entries="@array/daynight_mode_entries"
             android:entryValues="@array/daynight_mode_values"/>
 
+    <Preference
+            android:key="library_wallpaper"
+            android:title="@string/library_wallpaper"
+            android:summary="@string/library_wallpaper_summary" />
+
     <CheckBoxPreference
             app:singleLineTitle="false"
             android:key="tv_ui"
@@ -64,11 +69,18 @@
             android:summary="@string/browser_show_missing_media_summary"
             android:title="@string/browser_show_missing_media"/>
 
+    <CheckBoxPreference
+            android:key="sleep_friendly_playback"
+            android:defaultValue="true"
+            android:title="@string/sleep_friendly_title"
+            android:summary="@string/sleep_friendly_summary"
+            app:singleLineTitle="false" />
+
     <PreferenceScreen
             app:singleLineTitle="false"
             android:defaultValue="-1"
             android:key="default_sleep_timer"
-            android:title="@string/sleep_title"/>
+            android:title="@string/auto_sleep_title"/>
 
     <CheckBoxPreference
             app:singleLineTitle="false"

@@ -58,6 +58,7 @@ import org.videolan.vlc.gui.browser.BaseBrowserFragment
 import org.videolan.vlc.media.ABRepeat
 import org.videolan.vlc.media.PlaybackServiceCallback
 import org.videolan.vlc.media.PlayerController
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.media.PlaylistManager
 import org.videolan.vlc.util.isSchemeFD
 import org.videolan.vlc.util.isSchemeStreaming
@@ -190,6 +191,8 @@ class PlaybackPersistenceManager(
         if (endReachedFor != null && endReachedFor == currentMedia?.uri.toString() && !end) return@outerLaunch
         val titleIdx = player.getTitleIdx()
         val mediaItem = currentMedia ?: return@outerLaunch
+        // Sleep-friendly progress is stored separately and never marks autoplay episodes as finished.
+        if (mediaItem.type == MediaWrapper.TYPE_VIDEO && LastWatched.sleepFriendly) return@outerLaunch
         if (mediaItem.uri.scheme.isSchemeFD()) return@outerLaunch
         if (settings.getBoolean(KEY_INCOGNITO, false)) return@outerLaunch
 

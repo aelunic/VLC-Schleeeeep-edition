@@ -1,150 +1,70 @@
-# VLC for Android
+# VLC: Schleeeeep edition 💤
 
-This is the official **Android** port of [VLC](https://videolan.org/vlc/).
+This is just a little project I made for myself.
 
-VLC on Android plays all the same files as the classical version of VLC, and features a media database
-for Audio and Video files and stream.
+I fall asleep to a TV show playing on my tablet every night. After years of trying different media players, I've gotten quite specific about what I want from one.
 
-- [Project Structure](#project-structure)
-- [LibVLC](#libvlc)
-- [License](#license)
-- [Build](#build)
-  - [Build Application](#build-application)
-  - [Build LibVLC](#build-libvlc)
-- [Contribute](#contribute)
-  - [Pull requests](#pull-requests)
-  - [Translations](#translations)
-- [Issues and feature requests](#issues-and-feature-requests)
-- [Support](#support)
+I couldn't find a player that had everything I wanted, so I decided to whip up my own.
 
-## Project Structure
+**Full disclaimer** — I made this project with help from AI.
 
-Here are the current folders of vlc-android project:
+![Schleeeeep edition home screen with a sunset wallpaper and the last episode highlighted in orange](docs/screenshots/home.png)
 
-- extension-api : Application extensions SDK (not released yet)
-- application : Android application source code, organized by modules.
-- buildsystem : Build scripts, CI and maven publication configuration
-- libvlc : LibVLC gradle module, VLC source code will be cloned in `vlc/` at root level.
-- medialibrary : Medialibrary gradle module
+## About
 
-## LibVLC
+This is my personal fork of [VLC for Android](https://github.com/videolan/vlc-android), based on **VLC 3.80.0 Alpha 7**. I don't plan to keep up with every new VLC release as long as this version does what I need it to do.
 
-LibVLC is the Android library embedding VLC engine, which provides a lot of multimedia features, like:
+## Screenshots
 
-- Play every media file formats, every codec and every streaming protocols
-- Hardware and efficient decoding on every platform, up to 8K
-- Network browsing for distant filesystems (SMB, FTP, SFTP, NFS...) and servers (UPnP, DLNA)
-- Playback of Audio CD, DVD and Bluray with menu navigation
-- Support for HDR, including tonemapping for SDR streams
-- Audio passthrough with SPDIF and HDMI, including for Audio HD codecs, like DD+, TrueHD or DTS-HD
-- Support for video and audio filters
-- Support for 360 video and 3D audio playback, including Ambisonics
-- Ability to cast and stream to distant renderers, like Chromecast and UPnP renderers.
+| Automatic sleep timer | Last watched episode |
+|:---:|:---:|
+| [![Timer options with one hour selected](docs/screenshots/automatic-timer.png)](docs/screenshots/automatic-timer.png) | [![Episode list with an orange title and progress bar](docs/screenshots/last-watched.png)](docs/screenshots/last-watched.png) |
+| **Resume earlier position** | **Wallpaper editor** |
+| [![Button offering to resume at 8:35 while the episode plays](docs/screenshots/resume.png)](docs/screenshots/resume.png) | [![Wallpaper preview with zoom, fit and fill controls](docs/screenshots/wallpaper-editor.png)](docs/screenshots/wallpaper-editor.png) |
 
-And more.
+## What's different?
 
-![LibVLC stack](https://images.videolan.org/images/libvlc_stack.png)
+### 💤 Automatic sleep timer
 
-You can use our LibVLC module to power your own Android media player.
-Download the `.aar` directly from [Maven](https://search.maven.org/artifact/org.videolan.android/libvlc-all) or build from source.
+- Pick 30 minutes, 1 hour or a custom duration. The app remembers your choice until you change it.
+- The timer starts fresh whenever you choose something to play.
+- Autoplay keeps the same countdown. If a 20-minute episode finishes, your one-hour timer still has 40 minutes left.
+- Change the timer from Settings or the video playback screen.
 
-Have a look at our [sample codes](https://code.videolan.org/videolan/libvlc-android-samples).
+### 🧡 Last watched episode
 
-## License
+When you stop playback or the timer runs out, the episode title turns orange. An orange bar shows how far you got. Each folder and playlist remembers its own last episode.
 
-VLC for Android is licensed under [GPLv2 (or later)](COPYING). Android libraries make this, de facto, a GPLv3 application.
+Especially useful when you wake up the next day with absolutely no idea how many episodes you slept through.
 
-VLC engine *(LibVLC)* for Android is licensed under [LGPLv2](libvlc/COPYING.LIB).
+### 🛏️ Sleep-friendly playback
 
-## Build
+- Every episode starts from the beginning. Episodes you sleep through won't get marked as watched.
+- Pick the highlighted episode yourself and a **Resume earlier position** button appears for 10 seconds. The video keeps playing while you decide.
+- Autoplay skips the prompt and always starts at the beginning.
 
-Native libraries are published on bintray. So you can:
+That way, I can go back a few episodes the next night without having to clear any saved positions.
 
-- Build the application and get libraries via gradle dependencies (JVM build only)
-- Build the whole app (LibVLC + Medialibrary + Application)
-- Build LibVLC only, and get an .aar package
+Sleep-friendly playback is on by default. You can turn it off under **Settings → Interface → Sleep-friendly playback**.
 
-### Build Application
+### 🖼️ Custom wallpapers
 
-VLC-Android build relies on gradle build modes :
+Choose a picture for your media library, then drag and zoom to position it in a full-screen preview. The picture fits the visible area so the header and sidebar won't cover it. You can also adjust the opacity or blur the background.
 
-- `Release` & `Debug` will get LibVLC and Medialibrary from Bintray, and build application source code only.
-- `SignedRelease` also, but it will allow you to sign application apk with a local keystore.
-- `Dev` will build build LibVLC, Medialibrary, and then build the application with these binaries. (via build scripts only)
+### 🎨 A little personal touch
 
-### Build LibVLC
+The app shows up as **VLC: Schleeeeep edition** on Android. Inside, the header has its own little *VLsChleeeeep* logo.
 
-You will need a recent Linux distribution to build VLC.
-It should work with Windows 10, and macOS, but there is no official support for this.
+## Development
 
-#### Setup
+I'm very much a beginner when it comes to programming, so please keep that in mind. There may be bugs, and updates will happen whenever I feel like adding something or fixing something that bothers me.
 
-Check our [AndroidCompile wiki page](https://wiki.videolan.org/AndroidCompile/), especially for build dependencies.
+If you're interested in building it yourself, see the [original VLC for Android build instructions](README.upstream.md#build).
 
-Here are the essential points:
+## Credits and license
 
-On Debian/Ubuntu, install the required dependencies:
-```bash
-sudo apt install automake ant autopoint cmake build-essential libtool-bin \
-    patch pkg-config protobuf-compiler ragel subversion unzip git \
-    openjdk-8-jre openjdk-8-jdk flex python wget
-```
+All credit for the original VLC media player goes to the amazing people at [VideoLAN](https://www.videolan.org/) and everyone who has contributed to VLC for Android.
 
-Setup the build environment:
-Set `$ANDROID_SDK` to point to your Android SDK directory
-`export ANDROID_SDK=/path/to/android-sdk`
+This is an unofficial, independently modified fork. It isn't affiliated with or endorsed by VideoLAN.
 
-Set `$ANDROID_NDK` to point to your Android NDK directory
-`export ANDROID_NDK=/path/to/android-ndk`
-
-Then, you are ready to build!
-
-#### Build
-
-`buildsystem/compile.sh -l -a <ABI>`
-
-ABI can be `arm`, `arm64`, `x86`, `x86_64` or `all` for a multi-abis build
-
-You can do a library release build with `-r` argument
-
-#### Medialibrary
-
-Build Medialibrary with `-ml` instead of `-l`
-
-## Contribute
-
-VLC is a libre and open source project, we welcome all contributions.
-
-Just respect our [Code of Conduct](https://wiki.videolan.org/CoC/), and if you want do contribute to the UI or add a new feature, please open an issue first so there can be a discussion about it.
-
-
-### Pull requests
-
-Pull requests must be proposed on our [gitlab server](https://code.videolan.org/videolan/vlc-android/).
-
-So you must create an account, fork vlc-android project, and propose your merge requests from it.
-
-**Except for translations**, see the section below.
-
-### Translations
-
-You can help improving translations too by joining the [transifex vlc project](https://app.transifex.com/yaron/vlc-trans/dashboard/)
-
-Translations merge requests are then generated from transifex work.
-
-## Issues and feature requests
-
-VLC for Android bugtracker is hosted on [VideoLAN gitlab](https://code.videolan.org/videolan/vlc-android/issues)  
-Please look for existing issues and provide as much useful details as you can (e.g. vlc app version, device and Android version).
-
-A template is provided, please use it!
-
-Issues without relevant information will be ignored, we cannot help in this case.
-
-## Support
-
-- For usage support, use the in-app feedback option in the `About` screen
-- Android mailing list: android@videolan.org
-- bugtracker: https://code.videolan.org/videolan/vlc-android/issues
-- IRC: *#videolan* channel on [libera](https://libera.chat/)
-- VideoLAN forum: https://forum.videolan.org/viewforum.php?f=35
+This fork retains the original licensing terms. See [COPYING](COPYING) and the [original VLC for Android README](README.upstream.md#license) for details.

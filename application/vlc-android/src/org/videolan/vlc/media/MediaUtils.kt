@@ -167,9 +167,12 @@ object MediaUtils {
         insertNext(context, arrayOf(media), showSnackbar)
     }
 
-    fun openMedia(context: Context?, media: MediaWrapper?) {
+    @JvmOverloads
+    fun openMedia(context: Context?, media: MediaWrapper?, fromLibrary: Boolean = false) {
         if (media == null || context == null) return
-        SuspendDialogCallback(context) { service -> service.load(media) }
+        SuspendDialogCallback(context) { service ->
+            if (fromLibrary) service.loadFromLibrary(listOf(media), 0) else service.load(media)
+        }
     }
 
     fun openMediaNoUi(ctx: Context, id: Long) = AppScope.launch {
@@ -193,14 +196,14 @@ object MediaUtils {
     }
 
     fun playTracks(context: Context, item: MediaLibraryItem, position: Int, shuffle:Boolean = false) = context.scope.launch {
-        openList(context, withContext(Dispatchers.IO) { item.tracks }.toList(), position, shuffle)
+        openList(context, withContext(Dispatchers.IO) { item.tracks }.toList(), position, shuffle, (item as? Playlist)?.id)
     }
 
-    fun playTracks(context: Context, provider: MedialibraryProvider<MediaWrapper>, position: Int, shuffle: Boolean = false) = context.scope.launch {
+    fun playTracks(context: Context, provider: MedialibraryProvider<MediaWrapper>, position: Int, shuffle: Boolean = false, playlistId: Long? = null) = context.scope.launch {
         provider.loadPagedList(context, {
                 provider.pagedList.value ?: listOf()
             }, { list, _ ->
-           openList(context, list, position, shuffle)
+           openList(context, list, position, shuffle, playlistId)
         })
     }
 
@@ -217,13 +220,14 @@ object MediaUtils {
         })
     }
 
-    fun playAll(context: Activity?, provider: MedialibraryProvider<MediaWrapper>, position: Int, shuffle: Boolean, forceAudio: Boolean = false) = context?.scope?.launch {
+    fun playAll(context: Activity?, provider: MedialibraryProvider<MediaWrapper>, position: Int, shuffle: Boolean, forceAudio: Boolean = false, fromLibrary: Boolean = false) = context?.scope?.launch {
         provider.loadPagedList(context, {
             provider.getAll().toList()
         }, { l, service ->
             if (forceAudio) l[position].addFlags(MediaWrapper.MEDIA_FORCE_AUDIO)
             l.takeIf { l.isNotEmpty() }?.let { list ->
-                service.load(list, if (shuffle) SecureRandom().nextInt(min(list.size, MEDIALIBRARY_PAGE_SIZE)) else position)
+                val index = if (shuffle) SecureRandom().nextInt(min(list.size, MEDIALIBRARY_PAGE_SIZE)) else position
+                if (fromLibrary) service.loadFromLibrary(list, index) else service.load(list, index)
                 if (shuffle && !service.isShuffling) service.shuffle()
             }
         })
@@ -237,7 +241,7 @@ object MediaUtils {
         }, {l, service ->
             if (forceAudio) l[l.indexOf(mediaToPlay)].addFlags(MediaWrapper.MEDIA_FORCE_AUDIO)
             l.takeIf { l.isNotEmpty() }?.let { list ->
-                service.load(list, if (shuffle) SecureRandom().nextInt(min(list.size, MEDIALIBRARY_PAGE_SIZE)) else list.indexOf(mediaToPlay))
+                service.loadFromLibrary(list, if (shuffle) SecureRandom().nextInt(min(list.size, MEDIALIBRARY_PAGE_SIZE)) else list.indexOf(mediaToPlay))
                 if (shuffle && !service.isShuffling) service.shuffle()
             }
         })
@@ -278,12 +282,13 @@ object MediaUtils {
     }
 
     @JvmOverloads
-    fun openList(context: Context?, list: List<MediaWrapper>, position: Int, shuffle: Boolean = false) {
+    fun openList(context: Context?, list: List<MediaWrapper>, position: Int, shuffle: Boolean = false, playlistId: Long? = null) {
         if (list.isEmpty() || context == null) return
         SuspendDialogCallback(context) { service ->
             val realPos = if (shuffle) SecureRandom().nextInt(list.size)
             else position
-            service.load(list, realPos)
+            if (playlistId == null) service.load(list, realPos)
+            else service.loadFromLibrary(list, realPos, playlistId)
             if (shuffle && !service.isShuffling) service.shuffle()
         }
     }
@@ -293,7 +298,7 @@ object MediaUtils {
         if (playlistId == -1L || context == null) return
         SuspendDialogCallback(context) { service ->
            val playlist =  context.getFromMl { getPlaylist(playlistId, Settings.includeMissing, false) }
-            service.load(playlist.getPagedTracks(playlist.getRealTracksCount(Settings.includeMissing, false), 0, Settings.includeMissing, false), position)
+            service.loadFromLibrary(playlist.getPagedTracks(playlist.getRealTracksCount(Settings.includeMissing, false), 0, Settings.includeMissing, false).toList(), position, playlistId)
             if (shuffle && !service.isShuffling) service.shuffle()
         }
     }

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="16dp">
+
+        <org.videolan.vlc.gui.preferences.WallpaperImage
+            android:id="@+id/wallpaper_preview"
+            android:layout_width="match_parent"
+            android:layout_height="156dp"
+            android:importantForAccessibility="no"
+            android:layout_gravity="center_horizontal" />
+
+        <Button
+            android:id="@+id/wallpaper_adjust"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/wallpaper_adjust" />
+
+        <Button
+            android:id="@+id/wallpaper_choose"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/wallpaper_choose" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@id/wallpaper_opacity"
+            android:text="@string/wallpaper_strength" />
+
+        <SeekBar
+            android:id="@+id/wallpaper_opacity"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="100" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/wallpaper_blur"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/wallpaper_blur" />
+    </LinearLayout>
+</ScrollView>

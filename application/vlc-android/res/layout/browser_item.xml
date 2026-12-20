@@ -5,6 +5,10 @@
         tools:targetApi="jelly_bean">
 
     <data>
+        <variable
+                name="durationOnly"
+                type="String" />
+
 
         <import type="android.view.View" />
         <import type="android.text.TextUtils" />
@@ -193,8 +197,8 @@
                 android:maxLines="1"
                 android:textColor="?attr/list_subtitle"
                 android:textSize="12sp"
-                android:visibility="@{TextUtils.isEmpty(item.description) &amp;&amp; !isBanned ? View.GONE : View.VISIBLE, default=gone}"
-                app:browserDescription="@{isBannedParent ? @string/banned_parent : isBanned ? isTv ? @string/banned_tv : @string/banned : item.description}"
+                android:visibility="@{TextUtils.isEmpty(durationOnly ?? item.description) &amp;&amp; !isBanned ? View.GONE : View.VISIBLE, default=gone}"
+                app:browserDescription="@{isBannedParent ? @string/banned_parent : isBanned ? isTv ? @string/banned_tv : @string/banned : durationOnly ?? item.description}"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/item_ban"
                 app:layout_constraintHorizontal_bias="1.0"

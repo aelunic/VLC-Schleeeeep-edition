@@ -23,7 +23,6 @@
 
 package org.videolan.vlc.gui.preferences
 
-import android.content.DialogInterface
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.text.InputType
@@ -33,7 +32,6 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
 import androidx.preference.TwoStatePreference
-import org.videolan.medialibrary.Tools
 import org.videolan.medialibrary.interfaces.Medialibrary
 import org.videolan.resources.AndroidDevices
 import org.videolan.tools.KEY_APP_THEME
@@ -50,8 +48,6 @@ import org.videolan.tools.PREF_TV_UI
 import org.videolan.tools.RESULT_UPDATE_SEEN_MEDIA
 import org.videolan.tools.SHOW_VIDEO_THUMBNAILS
 import org.videolan.tools.SLEEP_TIMER_DEFAULT_INTERVAL
-import org.videolan.tools.SLEEP_TIMER_DEFAULT_RESET_INTERACTION
-import org.videolan.tools.SLEEP_TIMER_DEFAULT_WAIT
 import org.videolan.tools.Settings
 import org.videolan.tools.putSingle
 import org.videolan.vlc.BuildConfig
@@ -145,10 +141,15 @@ class PreferencesUi : BasePreferenceFragment(), SharedPreferences.OnSharedPrefer
                 (activity as PreferencesActivity).setRestart()
                 return true
             }
+            "library_wallpaper" -> {
+                LibraryWallpaperDialog().show(parentFragmentManager, "library_wallpaper")
+                return true
+            }
             "default_sleep_timer" -> {
-                val newFragment = SleepTimerDialog.newInstance(true)
-                newFragment.onDismissListener  = DialogInterface.OnDismissListener { manageSleepTimerSummary() }
-                newFragment.show(requireActivity().supportFragmentManager, "time")
+                SleepTimerDialog.showAutomatic(requireActivity()) {
+                    if (isAdded) manageSleepTimerSummary()
+                }
+                return true
             }
             KEY_MEDIA_SEEN -> requireActivity().setResult(RESULT_UPDATE_SEEN_MEDIA)
             KEY_ARTISTS_SHOW_ALL -> (activity as PreferencesActivity).updateArtists()
@@ -178,14 +179,14 @@ class PreferencesUi : BasePreferenceFragment(), SharedPreferences.OnSharedPrefer
     }
 
     private fun manageSleepTimerSummary() {
-        val interval = settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL,  -1L)
-        if (interval == -1L) {
-            sleepTimerPreference.summary = getString(R.string.disabled)
-            return
+        val interval = settings.getLong(SLEEP_TIMER_DEFAULT_INTERVAL, -1L)
+        val duration = when (interval) {
+            3_600_000L -> getString(R.string.auto_sleep_hour)
+            1_800_000L -> getString(R.string.auto_sleep_half_hour)
+            else -> getString(R.string.auto_sleep_minutes, interval / 60_000L)
         }
-        val wait = settings.getBoolean(SLEEP_TIMER_DEFAULT_WAIT,  false)
-        val reset = settings.getBoolean(SLEEP_TIMER_DEFAULT_RESET_INTERACTION,  false)
-        sleepTimerPreference.summary = getString(R.string.default_sleep_timer_summary, Tools.millisToString(interval), if (wait) "true" else "false", if (reset) "true" else "false")
+        sleepTimerPreference.summary = if (interval <= 0L) getString(R.string.disabled)
+            else getString(R.string.auto_sleep_summary, duration)
     }
 
     private fun prepareLocaleList() {

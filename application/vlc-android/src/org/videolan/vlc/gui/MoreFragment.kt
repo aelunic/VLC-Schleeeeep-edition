@@ -41,6 +41,7 @@ import org.videolan.medialibrary.media.MediaLibraryItem
 import org.videolan.resources.ACTIVITY_RESULT_PREFERENCES
 import org.videolan.resources.util.parcelable
 import org.videolan.tools.*
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.dialogs.CONFIRM_RENAME_DIALOG_RESULT
 import org.videolan.vlc.gui.dialogs.RENAME_DIALOG_MEDIA
@@ -229,6 +230,7 @@ class MoreFragment : BaseFragment(), IRefreshable, IHistory, IDialogManager,
     override fun clearHistory() {
         viewModel.clearHistory()
         Medialibrary.getInstance().clearHistory(Medialibrary.HISTORY_TYPE_GLOBAL)
+        LastWatched.clear()
     }
 
     override fun onCreateActionMode(mode: ActionMode?, menu: Menu?): Boolean {

@@ -224,7 +224,7 @@ open class PlaylistModel : ViewModel(), PlaybackService.Callback by EmptyPBSCall
         _itemInvalidation.update { ItemInvalidation(positions, (it?.version ?: 0) + 1) }
     }
 
-    fun play(position: Int) = service?.playIndex(position)
+    fun play(position: Int) = service?.playSelectedIndex(position)
 
     fun togglePlayPause() = service?.run{
         if (isPlaying) pause() else play()

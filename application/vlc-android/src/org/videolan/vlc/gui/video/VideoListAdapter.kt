@@ -45,6 +45,7 @@ import org.videolan.medialibrary.media.MediaLibraryItem
 import org.videolan.resources.*
 import org.videolan.tools.MultiSelectAdapter
 import org.videolan.tools.MultiSelectHelper
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.BR
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.helpers.*
@@ -60,6 +61,7 @@ class VideoListAdapter(private var isSeenMediaMarkerVisible: Boolean, private va
 ) : PagedListAdapter<MediaLibraryItem, VideoListAdapter.ViewHolder>(VideoItemDiffCallback), FastScroller.SeparatedAdapter,
         MultiSelectAdapter<MediaLibraryItem>, IEventsSource<VideoAction> by EventsSource() {
 
+    internal var inFolder = false
     var isListMode = false
     var dataType = VideoGroupingType.NONE
     val showFilename = ObservableBoolean(false)
@@ -89,6 +91,7 @@ class VideoListAdapter(private var isSeenMediaMarkerVisible: Boolean, private va
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = getItem(position) ?: return
+        if (item !is MediaWrapper) holder.watchedTitle.bind(null)
         holder.binding.setVariable(BR.scaleType, ImageView.ScaleType.CENTER_CROP)
         fillView(holder, item)
         holder.binding.setVariable(BR.media, item)
@@ -146,7 +149,7 @@ class VideoListAdapter(private var isSeenMediaMarkerVisible: Boolean, private va
                 holder.binding.setVariable(BR.time, if (count < 2) null else if (item.presentCount == item.mediaCount()) holder.itemView.context.resources.getQuantityString(R.plurals.videos_quantity, count, count) else if(item.presentCount == 0) holder.itemView.context.resources.getString(R.string.no_video) else item.getPresenceDescription())
                 holder.title.text = item.title
                 if (!isListMode) holder.binding.setVariable(BR.resolution, null)
-                val seen = if (item.presentSeen == item.presentCount && item.presentCount != 0) 1L else 0L
+                val seen = if (!LastWatched.sleepFriendly && item.presentSeen == item.presentCount && item.presentCount != 0) 1L else 0L
                 holder.binding.setVariable(BR.seen, seen)
                 holder.binding.setVariable(BR.max, 0)
                 holder.binding.setVariable(BR.isPresent, item.presentCount > 0)
@@ -179,9 +182,11 @@ class VideoListAdapter(private var isSeenMediaMarkerVisible: Boolean, private va
                     } else Tools.millisToString(item.length)
                 } else null
                 holder.binding.setVariable(BR.time, text)
-                holder.binding.setVariable(BR.max, max)
-                holder.binding.setVariable(BR.progress, progress)
-                holder.binding.setVariable(BR.seen, seen)
+                holder.watchedTitle.bind(item, library = !inFolder) { saved, duration ->
+                    holder.binding.setVariable(BR.max, if (saved == null) max else duration)
+                    holder.binding.setVariable(BR.progress, saved ?: progress)
+                    holder.binding.setVariable(BR.seen, if (saved == null) seen else 0L)
+                }
                 holder.binding.setVariable(BR.isFavorite, item.isFavorite)
                 if (!isListMode) holder.binding.setVariable(BR.resolution, resolution)
             }
@@ -196,6 +201,7 @@ class VideoListAdapter(private var isSeenMediaMarkerVisible: Boolean, private va
     inner class ViewHolder(binding: ViewDataBinding) : SelectorViewHolder<ViewDataBinding>(binding) {
         val overlay: ImageView = itemView.findViewById(R.id.ml_item_overlay)
         val title : TextView = itemView.findViewById(R.id.ml_item_title)
+        internal val watchedTitle = LastWatched.Title(title)
         val more : ImageView = itemView.findViewById(R.id.item_more)
 
         init {

@@ -82,6 +82,7 @@ import org.videolan.tools.POPUP_FORCE_LEGACY
 import org.videolan.tools.RESULT_RESTART
 import org.videolan.tools.Settings
 import org.videolan.tools.putSingle
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.DebugLogActivity
 import org.videolan.vlc.gui.browser.EXTRA_MRL
@@ -145,6 +146,7 @@ class PreferencesAdvanced : BasePreferenceFragment(), SharedPreferences.OnShared
             when (reason) {
                 RESULT_VALUE_CLEAR_HISTORY -> {
                     Medialibrary.getInstance().clearHistory(Medialibrary.HISTORY_TYPE_GLOBAL)
+                    LastWatched.clear()
                     Settings.getInstance(requireActivity()).edit()
                         .remove(KEY_AUDIO_LAST_PLAYLIST)
                         .remove(KEY_MEDIA_LAST_PLAYLIST)
@@ -172,6 +174,7 @@ class PreferencesAdvanced : BasePreferenceFragment(), SharedPreferences.OnShared
                             val roots = medialibrary.foldersList
                             withContext((Dispatchers.IO)) {
                                 medialibrary.clearDatabase(false)
+                                LastWatched.clear()
                                 //delete thumbnails
                                 try {
                                     requireActivity().getExternalFilesDir(null)?.let {

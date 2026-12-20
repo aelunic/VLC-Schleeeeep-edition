@@ -79,6 +79,7 @@ private const val ID_AUDIO_CONTROL_SETTING = 20L
 private const val ID_SAFE_MODE_LOCK = 21L
 private const val ID_SAFE_MODE_UNLOCK = 22L
 private const val ID_SHARE = 23L
+private const val ID_AUTO_SLEEP = 24L
 @SuppressLint("ShowToast")
 class PlayerOptionsDelegate(val activity: FragmentActivity, val service: PlaybackService, private val showABReapeat:Boolean = true)  {
 
@@ -104,6 +105,7 @@ class PlayerOptionsDelegate(val activity: FragmentActivity, val service: Playbac
         val options = mutableListOf<PlayerOption>()
         if (video) options.add(PlayerOption(ID_LOCK_PLAYER, R.drawable.ic_lock_player, res.getString(R.string.lock)))
         options.add(PlayerOption(ID_SLEEP, R.drawable.ic_sleep, res.getString(R.string.sleep_title)))
+        options.add(PlayerOption(ID_AUTO_SLEEP, R.drawable.ic_sleep, res.getString(R.string.automatic_sleep_timer)))
         if (!isChromecast) options.add(PlayerOption(ID_PLAYBACK_SPEED, R.drawable.ic_speed, res.getString(R.string.playback_speed)))
         options.add(PlayerOption(ID_JUMP_TO, R.drawable.ic_jumpto, res.getString(R.string.jump_to_time)))
         options.add(PlayerOption(ID_EQUALIZER, R.drawable.ic_equalizer, res.getString(R.string.equalizer)))
@@ -205,6 +207,10 @@ class PlayerOptionsDelegate(val activity: FragmentActivity, val service: Playbac
         when (option.id) {
             ID_SLEEP -> {
                 showFragment(ID_SLEEP)
+            }
+            ID_AUTO_SLEEP -> {
+                hide()
+                SleepTimerDialog.showAutomatic(activity, applyNow = true)
             }
             ID_PLAY_AS_AUDIO -> (activity as VideoPlayerActivity).switchToAudioMode(true)
             ID_PLAY_AS_VIDEO -> {

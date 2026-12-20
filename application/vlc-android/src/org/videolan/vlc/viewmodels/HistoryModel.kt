@@ -50,6 +50,7 @@ class HistoryModel(context: Context, coroutineContextProvider: CoroutineContextP
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 media.removeFromHistory()
+                org.videolan.vlc.media.LastWatched.forget(media)
             }
             refresh()
         }

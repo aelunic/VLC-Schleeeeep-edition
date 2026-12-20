@@ -44,6 +44,7 @@ import org.videolan.resources.UPDATE_SELECTION
 import org.videolan.tools.MultiSelectAdapter
 import org.videolan.tools.MultiSelectHelper
 import org.videolan.tools.Settings
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.R
 import org.videolan.vlc.databinding.BrowserItemBinding
 import org.videolan.vlc.databinding.BrowserItemSeparatorBinding
@@ -172,10 +173,7 @@ open class BaseBrowserAdapter(val browserContainer: BrowserContainer<MediaLibrar
             onBindViewHolder(holder, position)
         else if (payloads[0] == UPDATE_PROGRESS) {
             val media = getItemByPosition(position) as MediaWrapper
-            val max = (media.length / 1000).toInt()
-            val progress = (media.displayTime / 1000).toInt()
-            (holder as MediaViewHolder).bindingContainer.setProgress(holder.bindingContainer.container.context, progress, max)
-            if (media.type != MediaWrapper.TYPE_AUDIO || media.isPodcast) holder.bindingContainer.setIsPlayed(holder.bindingContainer.container.context, media.playCount > 0)
+            bindProgress(holder as MediaViewHolder, media)
         }  else if (payloads[0] is CharSequence) {
             (holder as MediaViewHolder).bindingContainer.text.visibility = View.VISIBLE
             holder.bindingContainer.text.text = (payloads[0] as CharSequence).getDescriptionSpan(holder.bindingContainer.text.context)
@@ -188,14 +186,29 @@ open class BaseBrowserAdapter(val browserContainer: BrowserContainer<MediaLibrar
         itemFocusChanged(position, false, (holder as MediaViewHolder).bindingContainer)
     }
 
+    private fun bindProgress(vh: MediaViewHolder, media: MediaWrapper) {
+        val row = vh.bindingContainer
+        val context = row.container.context
+        vh.watchedTitle.bind(media) { saved, duration ->
+            // A library description can contain old progress, e.g. "5 min / 21 min".
+            val length = if (media.length > 0L) media.length else duration.toLong()
+            row.binding.setVariable(org.videolan.vlc.BR.durationOnly, when {
+                saved == null -> null
+                length > 0 -> org.videolan.medialibrary.Tools.millisToString(length)
+                else -> ""
+            })
+            row.setProgress(context, saved ?: (media.displayTime / 1000).toInt(),
+                if (saved == null) (media.length / 1000).toInt() else duration)
+            if (media.type != MediaWrapper.TYPE_AUDIO || media.isPodcast)
+                row.setIsPlayed(context, saved == null && media.playCount > 0)
+        }
+    }
+
     private fun onBindMediaViewHolder(vh: MediaViewHolder, position: Int) {
         val media = getItemByPosition(position) as MediaWrapper
         val isFavorite = media.hasStateFlags(MediaLibraryItem.FLAG_FAVORITE)
-        val max = (media.length / 1000).toInt()
-        val progress = (media.displayTime / 1000).toInt()
-        vh.bindingContainer.setProgress(vh.bindingContainer.container.context, progress, max)
-        if (media.type != MediaWrapper.TYPE_AUDIO || media.isPodcast) vh.bindingContainer.setIsPlayed(vh.bindingContainer.container.context, media.playCount > 0)
         vh.bindingContainer.setItem(media)
+        bindProgress(vh, media)
         vh.bindingContainer.setIsFavorite(isFavorite)
         val scheme = media.uri?.scheme ?: ""
         vh.bindingContainer.setHasContextMenu(((!networkRoot || isFavorite)
@@ -257,6 +270,7 @@ open class BaseBrowserAdapter(val browserContainer: BrowserContainer<MediaLibrar
     @TargetApi(Build.VERSION_CODES.M)
     inner class MediaViewHolder(val bindingContainer: BrowserItemBindingContainer) : ViewHolder<ViewDataBinding>(bindingContainer.binding), MarqueeViewHolder {
         override val titleView: TextView = bindingContainer.title
+        internal val watchedTitle = LastWatched.Title(titleView)
         var job : Job? = null
 
         init {

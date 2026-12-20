@@ -48,6 +48,7 @@ import org.videolan.tools.PLAYBACK_HISTORY
 import org.videolan.tools.Settings
 import org.videolan.tools.isStarted
 import org.videolan.tools.retrieveParent
+import org.videolan.vlc.media.LastWatched
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.browser.MediaBrowserFragment
 import org.videolan.vlc.gui.dialogs.CONFIRM_DELETE_DIALOG_RESULT
@@ -197,6 +198,7 @@ class HistoryFragment : MediaBrowserFragment<HistoryModel>(), IRefreshable, IHis
 
     override fun clearHistory() {
         mediaLibrary.clearHistory(Medialibrary.HISTORY_TYPE_GLOBAL)
+        LastWatched.clear()
         viewModel.clearHistory()
         Settings.getInstance(requireActivity()).edit().remove(KEY_AUDIO_LAST_PLAYLIST).remove(KEY_MEDIA_LAST_PLAYLIST).apply()
     }

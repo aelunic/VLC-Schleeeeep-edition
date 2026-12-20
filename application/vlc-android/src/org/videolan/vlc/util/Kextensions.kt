@@ -222,6 +222,8 @@ fun asyncTextItem(view: TextView, item: MediaLibraryItem?) {
             val duration = Tools.millisToString(item.duration)
             TextUtils.separatedString(view.context.getString(R.string.track_number, item.tracksCount), if (item.nbDurationUnknown > 0) "$duration+" else duration)
         } else view.context.getString(R.string.track_number, item.tracksCount)
+    } else if (item is MediaWrapper && item.type == TYPE_VIDEO && org.videolan.vlc.media.LastWatched.sleepFriendly) {
+        if (item.length > 0L) Tools.millisToString(item.length) else null
     } else item.description
     if (text.isNullOrEmpty()) {
         view.visibility = View.GONE

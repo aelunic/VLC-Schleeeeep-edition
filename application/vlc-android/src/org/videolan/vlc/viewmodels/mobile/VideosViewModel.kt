@@ -197,19 +197,19 @@ class VideosViewModel(context: Context, type: VideoGroupingType, val folder: Fol
         }
         if (forceAll) {
             when(val prov = provider) {
-                is VideosProvider -> MediaUtils.playAll(context, prov, position, false, forceAudio)
+                is VideosProvider -> MediaUtils.playAll(context, prov, position, false, forceAudio, fromLibrary = folder == null)
                 is FoldersProvider -> MediaUtils.playAllTracks(context, prov, position, false, forceAudio)
                 is VideoGroupsProvider -> MediaUtils.playAllTracks(context, prov, mw, false, forceAudio)
             }
         } else {
             if (fromStart) mw.addFlags(MediaWrapper.MEDIA_FROM_START)
-            MediaUtils.openMedia(context, mw)
+            MediaUtils.openMedia(context, mw, fromLibrary = folder == null)
         }
     }
 
     fun playAll(activity: FragmentActivity?, position: Int = 0) {
         if (activity?.isStarted() == true) when (groupingType) {
-            VideoGroupingType.NONE -> MediaUtils.playAll(activity, provider as VideosProvider, position, false)
+            VideoGroupingType.NONE -> MediaUtils.playAll(activity, provider as VideosProvider, position, false, fromLibrary = folder == null)
             VideoGroupingType.FOLDER -> MediaUtils.playAllTracks(activity, (provider as FoldersProvider), position, false)
             VideoGroupingType.NAME -> MediaUtils.playAllTracks(activity, (provider as VideoGroupsProvider), null, false)
         }

@@ -27,6 +27,8 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -107,6 +109,7 @@ import org.videolan.vlc.gui.helpers.AudioUtil.setRingtone
 import org.videolan.vlc.gui.helpers.DefaultPlaybackAction
 import org.videolan.vlc.gui.helpers.DefaultPlaybackActionMediaType
 import org.videolan.vlc.gui.helpers.ItemOffsetDecoration
+import org.videolan.vlc.gui.preferences.LibraryWallpaper
 import org.videolan.vlc.gui.helpers.UiTools
 import org.videolan.vlc.gui.helpers.UiTools.addToGroup
 import org.videolan.vlc.gui.helpers.UiTools.addToPlaylist
@@ -205,6 +208,7 @@ class VideoGridFragment : MediaBrowserFragment<VideosViewModel>(), SwipeRefreshL
                 GROUP_VIDEOS_FOLDER -> VideoGroupingType.FOLDER
                 else -> VideoGroupingType.NAME
             }
+            videoListAdapter.inFolder = folder != null
             viewModel = getViewModel(grouping, folder, parentGroup)
             setDataObservers()
             EventTools.getInstance().lastThumb.observe(this, thumbObs)
@@ -383,8 +387,15 @@ class VideoGridFragment : MediaBrowserFragment<VideosViewModel>(), SwipeRefreshL
         }
     }
 
+    private var wallpaperCards: RecyclerView.ItemDecoration? = null
+
     override fun onResume() {
         super.onResume()
+        wallpaperCards?.let { binding.videoGrid.removeItemDecoration(it) }
+        wallpaperCards = if (activity?.findViewById<View>(R.id.library_wallpaper) != null &&
+            LibraryWallpaper.isEnabled(requireContext())) {
+            WallpaperCards(binding.videoGrid).also { binding.videoGrid.addItemDecoration(it) }
+        } else null
         updateEmptyView()
     }
 
@@ -806,3 +817,23 @@ class VideoClick(val position: Int, val item: MediaLibraryItem) : VideoAction()
 class VideoLongClick(val position: Int, val item: MediaLibraryItem) : VideoAction()
 class VideoCtxClick(val position: Int, val item: MediaLibraryItem) : VideoAction()
 class VideoImageClick(val position: Int, val item: MediaLibraryItem) : VideoAction()
+
+
+// Draw behind the cards so VLC's selection and focus backgrounds stay intact.
+private class WallpaperCards(view: View) : RecyclerView.ItemDecoration() {
+    private val radius = 10f * view.resources.displayMetrics.density
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val colors = view.context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
+        color = colors.getColor(0, android.graphics.Color.WHITE)
+        colors.recycle()
+        alpha = 216
+    }
+
+    override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+        for (i in 0 until parent.childCount) {
+            val item = parent.getChildAt(i)
+            canvas.drawRoundRect(item.x, item.y, item.x + item.width, item.y + item.height,
+                radius, radius, paint)
+        }
+    }
+}
